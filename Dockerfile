@@ -38,7 +38,6 @@ ENV LANG=C.UTF-8 \
     BUNDLE_RETRY=3
 
 # Union of the runtime packages used by the applications:
-#   fonts-*             PDF / image generation (almarusco, gemma, inventory, lauree, seminaria, pls)
 #   libjemalloc2        memory allocator (preloaded below)
 #   libmariadb3         mysql2 gem runtime library
 #   default-mysql-client mysql/mariadb command line client (pls)
@@ -57,6 +56,13 @@ ENV LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 # Non-root user the applications run as (uid/gid 1000)
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+
+RUN echo 'alias ll="ls -l"' >> /home/rails/.bashrc
+RUN echo 'PS1="DOCKER \w: "' >> /home/rails/.bashrc
+
+# Default for production images; development stages override CMD (./bin/dev)
+EXPOSE 3000
+CMD ["./bin/rails", "server"]
 
 # TOOLING
 FROM runtime AS tooling
@@ -90,11 +96,4 @@ RUN mkdir -p /tmp/node-build && \
     /tmp/node-build/bin/node-build "${NODE_VERSION}" /usr/local/node && \
     npm install -g yarn@"${YARN_VERSION}" && \
     rm -rf /tmp/node-build /tmp/node-*
-
-RUN echo 'alias ll="ls -l"' >> ~/.bashrc
-RUN echo 'PS1="DOCKER \w: "' >> ~/.bashrc
-
-# Start the server by default, this can be overwritten at runtime
-EXPOSE 3000
-CMD ["./bin/rails", "server"]
 
