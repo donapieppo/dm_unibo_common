@@ -86,3 +86,11 @@ RUN mkdir -p /tmp/node-build && \
     /tmp/node-build/bin/node-build "${NODE_VERSION}" /usr/local/node && \
     npm install -g yarn@"${YARN_VERSION}" && \
     rm -rf /tmp/node-build /tmp/node-*
+
+RUN echo 'alias ll="ls -l"' >> ~/.bashrc
+RUN echo 'PS1="DOCKER \w: "' >> ~/.bashrc
+
+# Start the server by default, this can be overwritten at runtime
+EXPOSE 3000
+CMD ["./bin/rails", "server"]
+
