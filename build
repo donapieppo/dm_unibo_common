@@ -1,0 +1,10 @@
+#!/bin/bash
+
+docker login ghcr.io
+
+docker build --target runtime -t ghcr.io/donapieppo/dm_unibo_common:3.4-runtime .
+docker build --target tooling -t ghcr.io/donapieppo/dm_unibo_common:3.4-tooling .
+
+docker push ghcr.io/donapieppo/dm_unibo_common:3.4-runtime
+docker push ghcr.io/donapieppo/dm_unibo_common:3.4-tooling
+
