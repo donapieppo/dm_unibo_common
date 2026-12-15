@@ -76,10 +76,12 @@ FROM shared AS tooling
 LABEL org.opencontainers.image.description="Base image (build/development tooling) for Rails applications"
 
 # Packages needed to build gems and node modules
+# bundle install need git, default-libmysqlclient-dev
 RUN apt-get install --no-install-recommends -y \
       build-essential \
       curl \
       default-libmysqlclient-dev \
+      git \
       libyaml-dev \
       node-gyp \
       pkg-config \
