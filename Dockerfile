@@ -46,7 +46,8 @@ RUN apt-get update -qq && \
       ca-certificates \
       libjemalloc2 \
       libmariadb3 && \
-    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so
+    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
 ENV LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
@@ -62,10 +63,6 @@ FROM shared AS runtime
 
 LABEL org.opencontainers.image.description="Base image (runtime) for dm_unibo_common Rails applications"
 
-# Keep the runtime image lean. The shared parent retains apt metadata so the
-# tooling branch can install its packages without another apt-get update.
-RUN rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
-
 # Default for production images; development stages override CMD (./bin/dev)
 EXPOSE 3000
 CMD ["./bin/rails", "server"]
@@ -77,7 +74,8 @@ LABEL org.opencontainers.image.description="Base image (build/development toolin
 
 # Packages needed to build gems and node modules
 # bundle install need git, default-libmysqlclient-dev
-RUN apt-get install --no-install-recommends -y \
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
       build-essential \
       curl \
       default-libmysqlclient-dev \
