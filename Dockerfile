@@ -13,8 +13,8 @@
 #             assets:precompile, development image).
 #
 # Build:
-#   docker build -f Dockerfile_base --target runtime -t ghcr.io/donapieppo/dm_unibo_common:3.4-runtime .
-#   docker build -f Dockerfile_base --target tooling -t ghcr.io/donapieppo/dm_unibo_common:3.4-tooling .
+#   docker build -f Dockerfile --target runtime -t ghcr.io/donapieppo/dm_unibo_common:3.4-runtime .
+#   docker build -f Dockerfile --target tooling -t ghcr.io/donapieppo/dm_unibo_common:3.4-tooling .
 #
 # Use in an application Dockerfile:
 #   FROM ghcr.io/donapieppo/dm_unibo_common:3.4-runtime AS base
@@ -24,7 +24,9 @@
 ARG RUBY_VERSION=3.4
 
 # RUNTIME
-FROM registry.docker.com/library/ruby:${RUBY_VERSION}-slim AS runtime
+# The floating 3.4 tag follows the newest Ruby 3.4 patch release. The slim
+# variant is Debian based (not Ubuntu).
+FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS runtime
 
 LABEL org.opencontainers.image.authors="Pietro Donatini <pietro.donatini@unibo.it>"
 LABEL org.opencontainers.image.source="https://github.com/donapieppo/dm_unibo_common"
@@ -43,6 +45,7 @@ ENV LANG=C.UTF-8 \
 #   default-mysql-client mysql/mariadb command line client (pls)
 #   ca-certificates     https
 RUN apt-get update -qq && \
+    apt-get upgrade -y && \
     apt-get install --no-install-recommends -y \
       ca-certificates \
       default-mysql-client \
@@ -71,6 +74,7 @@ LABEL org.opencontainers.image.description="Base image (build/development toolin
 
 # Packages needed to build gems and node modules
 RUN apt-get update -qq && \
+    apt-get upgrade -y && \
     apt-get install --no-install-recommends -y \
       build-essential \
       curl \
