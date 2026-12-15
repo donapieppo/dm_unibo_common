@@ -23,14 +23,14 @@
 
 ARG RUBY_VERSION=3.4
 
-# RUNTIME
+# SHARED BASE
 # The floating 3.4 tag follows the newest Ruby 3.4 patch release. The slim
 # variant is Debian based (not Ubuntu).
-FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS runtime
+FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS shared
 
 LABEL org.opencontainers.image.authors="Pietro Donatini <pietro.donatini@unibo.it>"
 LABEL org.opencontainers.image.source="https://github.com/donapieppo/dm_unibo_common"
-LABEL org.opencontainers.image.description="Base image (runtime) for dm_unibo_common Rails applications"
+LABEL org.opencontainers.image.description="Base image for dm_unibo_common Rails applications"
 
 WORKDIR /rails
 
@@ -51,8 +51,7 @@ RUN apt-get update -qq && \
       default-mysql-client \
       libjemalloc2 \
       libmariadb3 && \
-    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
-    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+    ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so
 
 ENV LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
@@ -63,19 +62,26 @@ RUN groupadd --system --gid 1000 rails && \
 RUN echo 'alias ll="ls -l"' >> /home/rails/.bashrc
 RUN echo 'PS1="DOCKER \w: "' >> /home/rails/.bashrc
 
+# RUNTIME
+FROM shared AS runtime
+
+LABEL org.opencontainers.image.description="Base image (runtime) for dm_unibo_common Rails applications"
+
+# Keep the runtime image lean. The shared parent retains apt metadata so the
+# tooling branch can install its packages without another apt-get update.
+RUN rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
 # Default for production images; development stages override CMD (./bin/dev)
 EXPOSE 3000
 CMD ["./bin/rails", "server"]
 
 # TOOLING
-FROM runtime AS tooling
+FROM shared AS tooling
 
 LABEL org.opencontainers.image.description="Base image (build/development tooling) for Rails applications"
 
 # Packages needed to build gems and node modules
-RUN apt-get update -qq && \
-    apt-get upgrade -y && \
-    apt-get install --no-install-recommends -y \
+RUN apt-get install --no-install-recommends -y \
       build-essential \
       curl \
       default-libmysqlclient-dev \
