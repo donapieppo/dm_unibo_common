@@ -78,6 +78,7 @@ LABEL org.opencontainers.image.description="Base image (build/development toolin
 # Packages needed to build gems and node modules
 RUN apt-get install --no-install-recommends -y \
       build-essential \
+      curl \
       default-libmysqlclient-dev \
       libyaml-dev \
       node-gyp \
