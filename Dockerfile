@@ -24,8 +24,6 @@
 ARG RUBY_VERSION=3.4
 
 # SHARED BASE
-# The floating 3.4 tag follows the newest Ruby 3.4 patch release. The slim
-# variant is Debian based (not Ubuntu).
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS shared
 
 LABEL org.opencontainers.image.authors="Pietro Donatini <pietro.donatini@unibo.it>"
@@ -42,13 +40,10 @@ ENV LANG=C.UTF-8 \
 # Union of the runtime packages used by the applications:
 #   libjemalloc2        memory allocator (preloaded below)
 #   libmariadb3         mysql2 gem runtime library
-#   default-mysql-client mysql/mariadb command line client (pls)
-#   ca-certificates     https
 RUN apt-get update -qq && \
     apt-get upgrade -y && \
     apt-get install --no-install-recommends -y \
       ca-certificates \
-      default-mysql-client \
       libjemalloc2 \
       libmariadb3 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so
@@ -83,9 +78,7 @@ LABEL org.opencontainers.image.description="Base image (build/development toolin
 # Packages needed to build gems and node modules
 RUN apt-get install --no-install-recommends -y \
       build-essential \
-      curl \
       default-libmysqlclient-dev \
-      git \
       libyaml-dev \
       node-gyp \
       pkg-config \
