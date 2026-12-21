@@ -22,6 +22,10 @@
 #   ... (development / build / production stages as before)
 
 ARG RUBY_VERSION=3.4
+ARG NODE_VERSION=22.24.0
+
+# NODE (only used as a source for node/npm/yarn binaries, not part of the final images)
+FROM docker.io/library/node:${NODE_VERSION}-trixie-slim AS node_tools
 
 # SHARED BASE
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS shared
@@ -77,27 +81,20 @@ LABEL org.opencontainers.image.description="Base image (build/development toolin
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
       build-essential \
-      curl \
-      default-libmysqlclient-dev \
+      libmariadb-dev \
       git \
       libyaml-dev \
-      node-gyp \
       pkg-config \
-      python-is-python3 \
-      xz-utils && \
+      python-is-python3 && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
-# Node and yarn. Node is compiled from source by node-build, which is by far
-# the slowest step of the application builds: doing it here once avoids it everywhere.
-# Override at build time (--build-arg NODE_VERSION=...) for apps needing another version.
-ARG NODE_VERSION=24.22.1
-ARG NODE_BUILD_REF=v5.4.63
-ARG YARN_VERSION=1.22.22
-ENV PATH=/usr/local/node/bin:$PATH
-
-RUN mkdir -p /tmp/node-build && \
-    curl -fsSL "https://github.com/nodenv/node-build/archive/${NODE_BUILD_REF}.tar.gz" | tar xz -C /tmp/node-build --strip-components=1 && \
-    /tmp/node-build/bin/node-build "${NODE_VERSION}" /usr/local/node && \
-    npm install -g yarn@"${YARN_VERSION}" && \
-    rm -rf /tmp/node-build /tmp/node-*
+# Node, npm and yarn copied from the official node image (same Debian release
+# as the ruby image): nothing to compile.
+COPY --from=node_tools /usr/local/bin/node /usr/local/bin/node
+COPY --from=node_tools /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+COPY --from=node_tools /opt/yarn-v1.22.22 /opt/yarn-v1.22.22
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    ln -s /opt/yarn-v1.22.22/bin/yarn /usr/local/bin/yarn && \
+    ln -s /opt/yarn-v1.22.22/bin/yarnpkg /usr/local/bin/yarnpkg
 
