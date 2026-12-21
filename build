@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
+# ricorda https://github.com/settings/tokens/xxxx
+# token classic in personale access token
+
 docker login ghcr.io
 
 docker build --pull --target runtime -t ghcr.io/donapieppo/dm_unibo_common:3.4-runtime .
